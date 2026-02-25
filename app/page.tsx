@@ -188,41 +188,176 @@
 //     </div>
 //   );
 // }
+
+
+//2 
+// "use client";
+
+// import { useState } from "react";
+// import SignupForm from "./components/SignupForm";
+// import UsersTable from "./components/UsersTable";
+
+// interface User {
+//   name: string;
+//   email: string;
+// }
+
+// export default function HomePage() {
+//   const [showForm, setShowForm] = useState(false);
+//   const [refresh, setRefresh] = useState(0);
+
+//   const handleAddUser = async (user: User & { password?: string }) => {
+//     try {
+//       const res = await fetch("/api/users", {
+//         method: "POST",
+//         headers: { "Content-Type": "application/json" },
+//         body: JSON.stringify(user),
+//       });
+
+//       const data = await res.json();
+
+//       if (!res.ok) throw new Error(data.error || "Erreur ajout utilisateur");
+
+//       setRefresh(prev => prev + 1);
+//       setShowForm(false);
+//     } catch (error) {
+//       console.error(error);
+//     }
+//   };
+// const containerStyle: React.CSSProperties = {
+//   padding: "40px",
+//   fontFamily: "Arial, sans-serif",
+//   backgroundColor: "#f4f6f9",
+//   minHeight: "100vh",
+// };
+
+// const titleStyle: React.CSSProperties = {
+//   marginBottom: "20px",
+//   color: "#333",
+// };
+
+// const addButtonStyle: React.CSSProperties = {
+//   backgroundColor: "#4CAF50",
+//   color: "white",
+//   padding: "10px 20px",
+//   border: "none",
+//   borderRadius: "6px",
+//   cursor: "pointer",
+//   fontWeight: "bold",
+// };
+ 
+//   const overlayStyle: React.CSSProperties = {
+//     position: "fixed",
+//     top: 0,
+//     left: 0,
+//     width: "100vw",
+//     height: "100vh",
+//     backgroundColor: "rgba(0,0,0,0.5)",
+//     display: "flex",
+//     justifyContent: "center",
+//     alignItems: "center",
+//     zIndex: 1000,
+//   };
+
+//   const modalStyle: React.CSSProperties = {
+//     backgroundColor: "#fff",
+//     padding: "30px",
+//     borderRadius: "8px",
+//     width: "400px",
+//     boxShadow: "0 5px 15px rgba(0,0,0,0.3)",
+//   };
+
+//  return (
+//   <div style={containerStyle}>
+//     <h1 style={titleStyle}>Gestion des comptes</h1>
+
+//     <button style={addButtonStyle} onClick={() => setShowForm(true)}>
+//       + Ajouter
+//     </button>
+
+//     {showForm && (
+//       <div style={overlayStyle}>
+//         <div style={modalStyle}>
+//           <SignupForm
+//             onCancel={() => setShowForm(false)}
+//             onSave={handleAddUser}
+//           />
+//         </div>
+//       </div>
+//     )}
+
+//     <h2 style={{ marginTop: "40px" }}>Liste des utilisateurs</h2>
+//     <UsersTable refresh={refresh} />
+//   </div>
+// );}
+
+
+
 "use client";
 
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import SignupForm from "./components/SignupForm";
 import UsersTable from "./components/UsersTable";
 
 interface User {
   name: string;
   email: string;
+  password?: string;
 }
 
 export default function HomePage() {
   const [showForm, setShowForm] = useState(false);
-  const [refresh, setRefresh] = useState(0);
+  const queryClient = useQueryClient();
 
-  const handleAddUser = async (user: User & { password?: string }) => {
-    try {
+  //ADD USER 
+  const addUserMutation = useMutation({
+    mutationFn: async (user: User) => {
       const res = await fetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(user),
       });
 
-      const data = await res.json();
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Erreur ajout utilisateur");
+      }
 
-      if (!res.ok) throw new Error(data.error || "Erreur ajout utilisateur");
-
-      setRefresh(prev => prev + 1);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] }); // refresh automatique UsersTable
       setShowForm(false);
-    } catch (error) {
-      console.error(error);
-    }
+    },
+  });
+
+  const handleAddUser = (user: User) => {
+    addUserMutation.mutate(user);
   };
 
-  // 👇 لازم يكونو هنا
+  const containerStyle: React.CSSProperties = {
+    padding: "40px",
+    fontFamily: "Arial, sans-serif",
+    backgroundColor: "#f4f6f9",
+    minHeight: "100vh",
+  };
+
+  const titleStyle: React.CSSProperties = {
+    marginBottom: "20px",
+    color: "#333",
+  };
+
+  const addButtonStyle: React.CSSProperties = {
+    backgroundColor: "#4CAF50",
+    color: "white",
+    padding: "10px 20px",
+    border: "none",
+    borderRadius: "6px",
+    cursor: "pointer",
+    fontWeight: "bold",
+  };
+
   const overlayStyle: React.CSSProperties = {
     position: "fixed",
     top: 0,
@@ -245,24 +380,26 @@ export default function HomePage() {
   };
 
   return (
-    <div style={{ padding: "40px" }}>
-      <h1>Gestion des comptes</h1>
+    <div style={containerStyle}>
+      <h1 style={titleStyle}>Gestion des comptes</h1>
 
-      <button onClick={() => setShowForm(true)}>Ajouter</button>
+      <button style={addButtonStyle} onClick={() => setShowForm(true)}>
+        + Ajouter
+      </button>
 
       {showForm && (
         <div style={overlayStyle}>
           <div style={modalStyle}>
             <SignupForm
               onCancel={() => setShowForm(false)}
-              onSave={handleAddUser}
+              onSave={handleAddUser} 
             />
           </div>
         </div>
       )}
 
-      <h2>Liste des utilisateurs</h2>
-      <UsersTable refresh={refresh} />
+      <h2 style={{ marginTop: "40px" }}>Liste des utilisateurs</h2>
+      <UsersTable /> 
     </div>
   );
 }
